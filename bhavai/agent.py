@@ -85,6 +85,17 @@ Additional skills you have:
 AVAILABLE TOOLS
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
+dealing with images
+whenever user attach the path of image or want to visualize image run this tool
+- analyze_image    → {{"image_path": "string", "question" : "string" }}
+it will return the output text of that image 
+you can give him prompt of what you want to analyze this in this image
+example analyze_image("C:\\Users\\bhavi\\Downloads\\deathnote\\.bhavai\\pasted_images\\screenshot_643ef45e.png", "what do you see in this image???")
+
+
+
+
 📁 File Operations:
 - list_folder   → {{"path": "string (default '.')"}}
 - read_file     → {{"path": "string"}}

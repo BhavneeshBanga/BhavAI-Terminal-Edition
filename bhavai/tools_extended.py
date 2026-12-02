@@ -1434,6 +1434,93 @@ def read_image(path: str, include_base64: bool = False) -> str:
 
     return info
 
+import time
+import requests
+BASE_URL  = "http://127.0.0.1:3001"   # PORT from .env
+PROXY_KEY = "testkey123"              # PROXY_API_KEY from .env
+TIMEOUT   = 300                       # seconds (image gen slow ho sakti hai)
+
+HEADERS = {
+    "X-Proxy-Key": PROXY_KEY,
+    "Content-Type": "application/json",
+}
+
+# def analyze_image(path : Path):
+def analyze_image(image_path=None, file_id=None, question="What do you see in this image? Describe it. in detail"):
+    # sep("Vision Chat — Sync (Upload Image + Ask)")
+
+    start = time.time()
+    try:
+        if file_id:
+            # info(f"Using existing file_id: {file_id}")
+            # info(f"Question  : \"{question}\"")
+            # info("Request bhej raha hoon... (10-30 seconds)")
+            r = requests.post(
+                f"{BASE_URL}/v1/chat/vision/sync",
+                headers={"X-Proxy-Key": PROXY_KEY},
+                data={
+                    "message": question,
+                    "model":   "auto",
+                    "file_id": file_id,
+                },
+                timeout=TIMEOUT,
+            )
+        else:
+            if image_path and Path(image_path).exists():
+                img_path = Path(image_path)
+                # info(f"User-provided image: {img_path}")
+            # else:
+                # info("Test image bana raha hoon...")
+                # img_path = create_test_image()
+
+            # info(f"Image file: {img_path.name}  ({img_path.stat().st_size:,} bytes)")
+            # info(f"Question  : \"{question}\"")
+            # info("Upload + bhej raha hoon... (10-30 seconds)")
+
+            with open(img_path, "rb") as f:
+                r = requests.post(
+                    f"{BASE_URL}/v1/chat/vision/sync",
+                    headers={"X-Proxy-Key": PROXY_KEY},
+                    data={
+                        "message": question,
+                        "model":   "auto",
+                    },
+                    files={
+                        "image": (img_path.name, f, "image/png"),
+                    },
+                    timeout=TIMEOUT,
+                )
+    except requests.exceptions.Timeout:
+        # err("Request timeout ho gayi.")
+        return False
+    except Exception as e:
+        # err(f"Request fail: {e}")
+        return False
+
+    elapsed = time.time() - start
+    # info(f"Response in {elapsed:.1f}s — HTTP {r.status_code}")
+
+    if r.status_code != 200:
+        # err(f"Error:\n{json.dumps(r.json(), indent=2)}")
+        return False
+
+    data = r.json()
+    text = data.get("text", "")
+
+    if text:
+        # ok("Model ne jawab diya:")
+        print("\n" + "─" * 50)
+        for line in text.strip().split("\n"):
+            print(f"    {line}")
+        print("─" * 50)
+        # ok(f"Conv ID: {data.get('conversation_id', '?')[:8]}...")
+        return True
+    else:
+        # err("Model ne koi text reply nahi diya")
+        # err(f"Full response: {data}")
+        return False
+
+
 
 # ─────────────────────────────────────────────────────────────────────────────
 # Tool: check_weather — weather checking tool
@@ -1492,6 +1579,8 @@ EXTENDED_TOOL_DISPATCH = {
     "create_directory":     create_directory,
     "git_commit":           git_commit,
     "read_image":           read_image,
+
+    "analyze_image":        analyze_image,
 }
 
 from bhavai.config import CWD, logger
@@ -1515,3 +1604,4 @@ if __name__ == "__main__":
     # print(run_tests("."))
     # print(lint_file("tools_extended.py"))
     # print(revert_file("faltu.txt"))
+    # analyze_image("C:\\Users\\bhavi\\Downloads\\deathnote\\.bhavai\\pasted_images\\screenshot_643ef45e.png", "what do you see in this image???")

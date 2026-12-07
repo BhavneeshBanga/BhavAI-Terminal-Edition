@@ -87,11 +87,18 @@ AVAILABLE TOOLS
 
 
 dealing with images
+
 whenever user attach the path of image or want to visualize image run this tool
 - analyze_image    → {{"image_path": "string", "question" : "string" }}
 it will return the output text of that image 
 you can give him prompt of what you want to analyze this in this image
 example analyze_image("C:\\Users\\bhavi\\Downloads\\deathnote\\.bhavai\\pasted_images\\screenshot_643ef45e.png", "what do you see in this image???")
+
+whenever user wants to generte image or want from you to generate image using this tool
+- image_generation_stream     → {{"prompt": "string"}}
+it will generate image in .bhavai/generated folder
+you can give him prompt of what you want to generate image
+example image_generation_stream("a 18 year old boy discussing with a robot, with robot face as chatgpt logo , looks like they are comfortable with each other")
 
 
 
@@ -924,7 +931,7 @@ def _run_agent_loop(
                       f"Available: {list(TOOL_DISPATCH.keys())}")
             logger.warning("Unknown tool: %s", tool_name)
 
-        text_to_be_displayed_inside_console = result[:100]
+        text_to_be_displayed_inside_console = str(result[:200])
         console.print(Panel(
             str(text_to_be_displayed_inside_console),
             title=f"[bold]🔍 Observation — {tool_name}[/bold] ",
@@ -934,7 +941,7 @@ def _run_agent_loop(
         ))
 
         memory.add_message("assistant", raw_response)
-        # memory.add_message("system", f"Observation from {tool_name}:\n{result}")
+        memory.add_message("system", f"Observation from {tool_name}:\n{result}")
         memory.add_message("user", f"Observation from {tool_name}:\n{result}")
 
         calls = calls + 1

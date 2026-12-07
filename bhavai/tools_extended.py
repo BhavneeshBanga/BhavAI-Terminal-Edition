@@ -1520,6 +1520,129 @@ def analyze_image(image_path=None, file_id=None, question="What do you see in th
         # err(f"Full response: {data}")
         return False
 
+from bhavai.helper.current_working_directory import current_working_directory_path
+from rich.console import Console
+from rich.panel import Panel
+console = Console()
+current_working_directory_path_ = current_working_directory_path['CWD']
+
+
+def image_generation_stream(prompt="A futuristic city skyline at sunset, neon lights"):
+    
+    # .bhavai folder create 
+    cwd = Path(current_working_directory_path_)
+
+    # Create .bhavai folder
+    bhavai_dir = cwd / ".bhavai"
+    # bhavai_dir = current_working_directory_path_ / ".bhavai"
+    bhavai_dir.mkdir(parents=True, exist_ok=True)
+
+    # generate generated folder in .bhavai
+    generated_dir = bhavai_dir / "generated"
+    generated_dir.mkdir(parents=True, exist_ok=True)
+    # sep("Image Generation — SSE Stream")
+    # info(f"Prompt: \"{prompt}\"")
+    # info("SSE stream sun raha hoon... (Ctrl+C se rok sakte ho)")
+
+    received_events = []
+    image_found = False
+
+    try:
+        with requests.post(
+            f"{BASE_URL}/v1/image/generate",
+            headers={**HEADERS, "Accept": "text/event-stream"},
+            json={
+                "prompt": prompt,
+                "model":  "gpt-4o",
+            },
+            stream=True,
+            timeout=TIMEOUT,
+        ) as r:
+            if r.status_code != 200:
+                print(f"HTTP {r.status_code}: {r.text[:200]}")
+                # return False
+                return f"Error: HTTP {r.status_code}: {r.text[:200]}"
+
+            for raw_line in r.iter_lines(decode_unicode=True):
+                if not raw_line or not raw_line.startswith("data: "):
+                    continue
+
+                payload = raw_line[6:].strip()
+                # if payload == "[DONE]":
+                    # info("Stream khatam [DONE]")
+                    # break
+
+                try:
+                    event = json.loads(payload)
+                except json.JSONDecodeError:
+                    continue
+
+                etype = event.get("type", "unknown")
+                received_events.append(etype)
+
+                # if etype == "status":
+                    # info(f"Status: {event.get('message', '')}")
+                if etype == "image_ready":
+                # elif etype == "image_ready":
+                    image_found = True
+                    print(f"Image Ready!")
+                    # if event.get("url"):
+                    #     print(f"URL       : {event['url'][:70]}...")
+                    if event.get("local_path"):
+                        src_path =  Path(event['local_path']).name
+
+
+                        # this is just the namme of the image
+                        # print(src_path)
+                        source_path = "C:\\Users\\bhavi\\Downloads\\Coding Payground\\chat gpt - modified\\chatgpt-proxy-server\\generated-images" + "\\" + str(src_path)
+
+
+                        source_path_path = Path(source_path)
+                        # print(source_path_path)
+                        
+                        # print("source path : ", source_path)
+                        
+                        destination = generated_dir 
+                        # destination = generated_dir / src_path
+
+                        
+                        # print(destination)
+
+                        shutil.copy2(source_path, destination)
+
+                        saved_path = generated_dir / src_path
+
+                        console.print(
+                            Panel(
+                                f"[white]Image generated at:[/white]\n"
+                                f"[white]{destination}[/white]",
+                                border_style="white"
+                            )
+                        )
+
+
+                        # basically in this location image is going to save 
+                        # print(Path(event['local_path']).name)
+                #     if event.get("file_size"):
+                #         print(f"Size      : {event['file_size']:,} bytes")
+                # elif etype == "done":
+                #     print(f"Done! Conv: {event.get('conversation_id', '')[:8]}...")
+                # elif etype == "error":
+                #     print(f"Server error: {event.get('error', '')}")
+                #     return False
+
+    except KeyboardInterrupt:
+        return "Error: Stream manually stopped"
+    except Exception as e:
+        return f"Error: Stream error: {e}"
+
+        # info(f"Events received: {received_events}")
+    # return image_found
+    if image_found and saved_path:
+        return f"Image generated successfully at: {saved_path}"
+    elif image_found:
+        return "Image generated, but local_path was not provided."
+    return "Error: Image generation failed (no image received)."
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1581,6 +1704,7 @@ EXTENDED_TOOL_DISPATCH = {
     "read_image":           read_image,
 
     "analyze_image":        analyze_image,
+    "image_generation_stream": image_generation_stream,
 }
 
 from bhavai.config import CWD, logger
@@ -1605,3 +1729,4 @@ if __name__ == "__main__":
     # print(lint_file("tools_extended.py"))
     # print(revert_file("faltu.txt"))
     # analyze_image("C:\\Users\\bhavi\\Downloads\\deathnote\\.bhavai\\pasted_images\\screenshot_643ef45e.png", "what do you see in this image???")
+    image_generation_stream(prompt="map of world and india is highlighted with his own flag")
